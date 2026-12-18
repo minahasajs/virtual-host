@@ -6,3 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Provide `VirtualHost` and `VHostManager` for standalone multi-host servers, with aliases, wildcard matching, default hosts, and runtime membership changes.
+- Export the `VHostOptions` and `VHostManagerOptions` types. Require a compatible `minahasa` version through the peer dependency.

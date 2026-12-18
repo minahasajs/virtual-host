@@ -1,15 +1,36 @@
 # @minahasa.js/virtual-host
 
-Virtual Host Plugin for [Minahasa.js](https://www.npmjs.com/package/minahasa). Requires Minahasa `^0.0.13` for the realtime adapter v1 API.
+Virtual host management for [Minahasa.js](https://www.npmjs.com/package/minahasa). The plugin requires `minahasa` `^0.0.13`; use compatible local builds until those versions are available.
 
-[Documentation](https://minahasajs.bintvn.com/guide/plugins/virtual-host) · [npm](https://www.npmjs.com/package/@minahasa.js/virtual-host) · [Changelog](./CHANGELOG.md)
+[Changelog](./CHANGELOG.md) · [npm](https://www.npmjs.com/package/@minahasa.js/virtual-host)
 
 [![npm version](https://img.shields.io/npm/v/@minahasa.js/virtual-host.svg?style=flat-square)](https://www.npmjs.com/package/@minahasa.js/virtual-host)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](./LICENSE)
 
 Public APIs may change between `0.x` releases.
 
-```ts
-import { VirtualHost } from '@minahasa.js/virtual-host';
-
+```sh
+npm install minahasa@^0.0.13 @minahasa.js/virtual-host
 ```
+
+```ts
+import { Minahasa } from 'minahasa';
+import { VirtualHost, VHostManager } from '@minahasa.js/virtual-host';
+
+const fallback = new VirtualHost({ default: true });
+const api = new VirtualHost({ host: ['api.example.test', 'api.internal.test'] });
+
+fallback.get('/', (_request, response) => response.json({ host: 'default' }));
+api.get('/', (_request, response) => response.json({ host: 'api' }));
+
+const manager = new VHostManager();
+manager.add(fallback);
+manager.add(api);
+
+const server = new Minahasa({ port: 3000 }, manager);
+await server.listen();
+```
+
+Exactly one default host is required at startup. Matching uses exact aliases first, then the first registered matching wildcard, `*`, and finally the default host. Wildcards such as `*.example.test` match subdomains, not the parent domain.
+
+Add or remove hosts with `manager.add()`, `manager.create()`, `manager.delete()`, or `manager.clear()`. Changes to a host's `hosts` aliases affect subsequent lookups. Use `host.stop()` and `host.start()` to change its availability; a selected stopped host returns HTTP 503. After `clear()`, requests return HTTP 404.
