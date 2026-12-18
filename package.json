@@ -26,8 +26,8 @@
     "dev": "node scripts/dev.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepack": "npm run format:check && npm run build",
-    "prepublishOnly": "npm run format:check && npm run build",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run format:check",
     "typecheck": "tsc --noEmit"
   },
   "files": [
@@ -57,16 +57,13 @@
   },
   "homepage": "https://minahasajs.bintvn.com/guide/plugins/virtual-host",
   "peerDependencies": {
-    "minahasa": "file:../minahasa",
-    "ws": "8.23.3"
+    "minahasa": "^0.0.13"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/ws": "8.18.2",
     "minahasa": "file:../minahasa",
     "prettier": "^3.10.2",
-    "typescript": "^7.0.2",
-    "ws": "8.23.3"
+    "typescript": "^7.0.2"
   },
   "publishConfig": {
     "access": "public"
