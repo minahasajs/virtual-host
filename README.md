@@ -1,16 +1,18 @@
 # @minahasa.js/virtual-host
 
-Virtual host management for [Minahasa.js](https://www.npmjs.com/package/minahasa). The plugin requires `minahasa` `^0.0.13`; use compatible local builds until those versions are available.
+Virtual host management for [Minahasa.js](https://www.npmjs.com/package/minahasa). Version `0.0.0` requires `minahasa` `^0.0.13`.
 
-[Changelog](./CHANGELOG.md) · [npm](https://www.npmjs.com/package/@minahasa.js/virtual-host)
+[Documentation](https://minahasajs.bintvn.com/guide/virtual-host-management) · [Changelog](./CHANGELOG.md) · [npm](https://www.npmjs.com/package/@minahasa.js/virtual-host)
 
 [![npm version](https://img.shields.io/npm/v/@minahasa.js/virtual-host.svg?style=flat-square)](https://www.npmjs.com/package/@minahasa.js/virtual-host)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](./LICENSE)
 
 Public APIs may change between `0.x` releases.
 
+Run this command once the exact versions are available on npm. For candidate archives, install the matching core and plugin tarballs in the same command and keep any transport versions shown here.
+
 ```sh
-npm install minahasa@^0.0.13 @minahasa.js/virtual-host
+npm install --strict-peer-deps --save-exact minahasa@0.0.13 "@minahasa.js/virtual-host@0.0.0"
 ```
 
 ```ts

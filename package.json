@@ -55,7 +55,7 @@
   "bugs": {
     "url": "https://github.com/minahasajs/virtual-host/issues"
   },
-  "homepage": "https://minahasajs.bintvn.com/guide/plugins/virtual-host",
+  "homepage": "https://minahasajs.bintvn.com/guide/virtual-host-management",
   "peerDependencies": {
     "minahasa": "^0.0.13"
   },
