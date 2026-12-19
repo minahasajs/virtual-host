@@ -1,6 +1,6 @@
 {
   "name": "@minahasa.js/virtual-host",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Virtual Host plugin for Minahasa.js",
   "type": "module",
   "main": "./dist/cjs/index.js",
@@ -57,11 +57,11 @@
   },
   "homepage": "https://minahasajs.bintvn.com/guide/virtual-host-management",
   "peerDependencies": {
-    "minahasa": "^0.0.13"
+    "minahasa": "^0.0.13 || 0.0.14"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "minahasa": "file:../minahasa",
+    "minahasa": "0.0.14",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   },
