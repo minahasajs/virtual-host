@@ -1,6 +1,6 @@
 # @minahasa.js/virtual-host
 
-Virtual host management for [Minahasa.js](https://www.npmjs.com/package/minahasa). Version `0.0.0` requires `minahasa` `^0.0.13`.
+Virtual host management for [Minahasa.js](https://www.npmjs.com/package/minahasa). Version `0.0.1` supports `minahasa` `^0.0.13 || 0.0.14`.
 
 [Documentation](https://minahasajs.bintvn.com/guide/virtual-host-management) · [Changelog](./CHANGELOG.md) · [npm](https://www.npmjs.com/package/@minahasa.js/virtual-host)
 
@@ -12,7 +12,7 @@ Public APIs may change between `0.x` releases.
 Run this command once the exact versions are available on npm. For candidate archives, install the matching core and plugin tarballs in the same command and keep any transport versions shown here.
 
 ```sh
-npm install --strict-peer-deps --save-exact minahasa@0.0.13 "@minahasa.js/virtual-host@0.0.0"
+npm install --strict-peer-deps --save-exact minahasa@0.0.14 "@minahasa.js/virtual-host@0.0.1"
 ```
 
 ```ts
@@ -38,3 +38,5 @@ For CLI applications, import `VirtualHost` from this package and export `defineA
 Exactly one default host is required at startup. Matching uses exact aliases first, then the first registered matching wildcard, `*`, and finally the default host. Wildcards such as `*.example.test` match subdomains, not the parent domain.
 
 Add or remove hosts with `manager.add()`, `manager.create()`, `manager.delete()`, or `manager.clear()`. Changes to a host's `hosts` aliases affect subsequent lookups. Use `host.stop()` and `host.start()` to change its availability; a selected stopped host returns HTTP 503. After `clear()`, requests return HTTP 404.
+
+For CLI commands with core 0.0.14, install `@minahasa.js/cli@0.0.0` separately. Use a regular dependency when production runs `minahasa start`; otherwise a dev dependency is sufficient.
