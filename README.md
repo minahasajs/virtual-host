@@ -9,10 +9,10 @@ Virtual host management for [Minahasa.js](https://www.npmjs.com/package/minahasa
 
 Public APIs may change between `0.x` releases.
 
-Run this command once the exact versions are available on npm. For candidate archives, install the matching core and plugin tarballs in the same command and keep any transport versions shown here.
+## Installation
 
 ```sh
-npm install --strict-peer-deps --save-exact minahasa@0.0.14 "@minahasa.js/virtual-host@0.0.1"
+npm install minahasa "@minahasa.js/virtual-host"
 ```
 
 ```ts
@@ -38,5 +38,3 @@ For CLI applications, import `VirtualHost` from this package and export `defineA
 Exactly one default host is required at startup. Matching uses exact aliases first, then the first registered matching wildcard, `*`, and finally the default host. Wildcards such as `*.example.test` match subdomains, not the parent domain.
 
 Add or remove hosts with `manager.add()`, `manager.create()`, `manager.delete()`, or `manager.clear()`. Changes to a host's `hosts` aliases affect subsequent lookups. Use `host.stop()` and `host.start()` to change its availability; a selected stopped host returns HTTP 503. After `clear()`, requests return HTTP 404.
-
-For released CLI commands with core 0.0.14, install `@minahasa.js/cli` separately. Use a regular dependency when production runs `minahasa start`; otherwise a dev dependency is sufficient. The repository example uses the unreleased global CLI workflow; see the [migration preview](https://github.com/bintvn/minahasa/blob/main/docs/next/global-cli.md). This plugin retains its core peer requirement.

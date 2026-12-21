@@ -1,6 +1,6 @@
 {
   "name": "@minahasa.js/virtual-host",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Virtual Host plugin for Minahasa.js",
   "type": "module",
   "main": "./dist/cjs/index.js",
@@ -19,7 +19,7 @@
     }
   },
   "scripts": {
-    "build": "npm run clean && npm run build:esm && npm run build:cjs",
+    "build": "npm run clean && npm run format:check && npm run build:esm && npm run build:cjs",
     "build:esm": "tsc -p tsconfig.esm.json",
     "build:cjs": "tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2))\"",
     "clean": "node -e \"for (const d of ['dist/esm', 'dist/cjs']) require('node:fs').rmSync(d, { recursive: true, force: true })\"",
@@ -57,11 +57,11 @@
   },
   "homepage": "https://minahasajs.bintvn.com/guide/virtual-host-management",
   "peerDependencies": {
-    "minahasa": "^0.0.13 || 0.0.14"
+    "minahasa": "0.0.15"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "minahasa": "0.0.14",
+    "minahasa": "0.0.15",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   },
