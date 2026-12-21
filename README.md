@@ -39,4 +39,4 @@ Exactly one default host is required at startup. Matching uses exact aliases fir
 
 Add or remove hosts with `manager.add()`, `manager.create()`, `manager.delete()`, or `manager.clear()`. Changes to a host's `hosts` aliases affect subsequent lookups. Use `host.stop()` and `host.start()` to change its availability; a selected stopped host returns HTTP 503. After `clear()`, requests return HTTP 404.
 
-For CLI commands with core 0.0.14, install `@minahasa.js/cli` separately. Use a regular dependency when production runs `minahasa start`; otherwise a dev dependency is sufficient.
+For released CLI commands with core 0.0.14, install `@minahasa.js/cli` separately. Use a regular dependency when production runs `minahasa start`; otherwise a dev dependency is sufficient. The repository example uses the unreleased global CLI workflow; see the [migration preview](https://github.com/bintvn/minahasa/blob/main/docs/next/global-cli.md). This plugin retains its core peer requirement.
