@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createSecureContext, type SecureContext } from 'node:tls';
 import {
   Application,
   applicationProviderKey,
@@ -7,8 +8,16 @@ import {
   type HostMetadata,
   type NotFoundHandler,
 } from 'minahasa';
-import type { VHostOptions } from './types.js';
+import type { VHostOptions, VHostSSLOptions } from './types.js';
 import { VHostManager } from './vhost-manager.js';
+
+/** @internal */
+export function normalizeHostname(value: string): string {
+  const trimmed = value.trim().toLowerCase().replace(/\.$/, '');
+  const unbracketed =
+    trimmed.startsWith('[') && trimmed.endsWith(']') ? trimmed.slice(1, -1) : trimmed;
+  return unbracketed.replace(/\.$/, '');
+}
 
 export class VirtualHost extends Application implements HostedApplication {
   static readonly #provider: ApplicationProvider<VirtualHost> = {
@@ -28,7 +37,10 @@ export class VirtualHost extends Application implements HostedApplication {
   }
 
   #id: string;
+  public readonly name: string;
   public readonly hosts: string[];
+  public readonly ssl: Readonly<VHostSSLOptions> | undefined;
+  private secureContext: SecureContext | undefined;
   private readonly hostChangeListeners = new Set<() => void>();
   /** @internal */
   public readonly configuredHostname: string | undefined;
@@ -40,26 +52,49 @@ export class VirtualHost extends Application implements HostedApplication {
     getFallbackNotFoundHandler: () => NotFoundHandler | null = () => null,
   ) {
     super(options);
+
     const rawHosts =
       options.host === undefined ? [] : Array.isArray(options.host) ? options.host : [options.host];
     this.isDefault = options.default ?? false;
 
-    const fallbackHosts = this.isDefault ? ['localhost', '127.0.0.1'] : [];
-    const hostnames = [...fallbackHosts, ...rawHosts].map((host) => host.trim().toLowerCase());
+    if (options.ssl === undefined) {
+      this.ssl = undefined;
+    } else if (options.ssl.enabled) {
+      if (!options.ssl.cert || !options.ssl.key) {
+        throw new TypeError(
+          'Both "cert" and "key" must be provided when virtual host SSL is enabled.',
+        );
+      }
+      this.ssl = Object.freeze({ ...options.ssl });
+    } else {
+      this.ssl = Object.freeze({ enabled: false as const });
+    }
+
+    const fallbackHosts = this.isDefault ? ['localhost', '127.0.0.1', '::1'] : [];
+    const hostnames = [...fallbackHosts, ...rawHosts].map(normalizeHostname);
 
     this.configuredHostname = hostnames.slice(fallbackHosts.length).find(Boolean);
     this.hosts = new Proxy(Array.from(new Set(hostnames.filter(Boolean))), {
       set: (hosts, key, value) => {
-        const result = Reflect.set(hosts, key, value);
-        for (const listener of this.hostChangeListeners) listener();
+        const nextValue =
+          typeof key === 'string' && /^\d+$/.test(key) && typeof value === 'string'
+            ? normalizeHostname(value)
+            : value;
+        const result = Reflect.set(hosts, key, nextValue);
+        if (result) {
+          for (const listener of this.hostChangeListeners) listener();
+        }
         return result;
       },
       deleteProperty: (hosts, key) => {
         const result = Reflect.deleteProperty(hosts, key);
-        for (const listener of this.hostChangeListeners) listener();
+        if (result) {
+          for (const listener of this.hostChangeListeners) listener();
+        }
         return result;
       },
     });
+    this.name = options.name ?? (this.isDefault ? 'default' : (this.hosts[0] ?? ''));
     this.fallbackNotFoundHandler = getFallbackNotFoundHandler;
     this.#id = randomUUID();
     if (!(options.autoStart ?? true)) this.setRunning(false);
@@ -71,6 +106,22 @@ export class VirtualHost extends Application implements HostedApplication {
 
   public setId(id: string) {
     this.#id = id;
+  }
+
+  public getSecureContext(): SecureContext | undefined {
+    if (!this.ssl?.enabled) return undefined;
+    if (this.secureContext) return this.secureContext;
+
+    const { enabled: _enabled, redirectToHTTPS: _redirectToHTTPS, ...tlsOptions } = this.ssl;
+    const label = this.configuredHostname ?? (this.isDefault ? '(default)' : this.#id);
+
+    try {
+      this.secureContext = createSecureContext(tlsOptions);
+    } catch (error) {
+      throw new Error(`Invalid SSL configuration for virtual host "${label}".`, { cause: error });
+    }
+
+    return this.secureContext;
   }
 
   /** @internal */
@@ -89,6 +140,13 @@ export class VirtualHost extends Application implements HostedApplication {
     return this;
   }
 
+  public isSslEnabled(serverSslEnabled: boolean): boolean {
+    if (!serverSslEnabled) return false;
+    if (this.ssl !== undefined) return this.ssl.enabled;
+
+    return this.isDefault;
+  }
+
   protected override getHostMetadata(): HostMetadata {
     return this;
   }
@@ -98,11 +156,14 @@ export class VirtualHost extends Application implements HostedApplication {
   }
 
   public matchesHost(hostname: string): 'exact' | 'wildcard' | 'catchall' | null {
-    const target = hostname.toLowerCase();
+    const target = normalizeHostname(hostname);
+    if (!target) return null;
     let best: 'exact' | 'wildcard' | 'catchall' | null = null;
 
-    for (const pattern of this.hosts) {
-      if (typeof pattern !== 'string') continue;
+    for (const rawPattern of this.hosts) {
+      if (typeof rawPattern !== 'string') continue;
+      const pattern = normalizeHostname(rawPattern);
+      if (!pattern) continue;
       if (pattern === target) return 'exact';
 
       if (pattern === '*') {

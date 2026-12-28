@@ -1,7 +1,8 @@
 import { randomInt } from 'node:crypto';
+import type { SecureContext } from 'node:tls';
 import type { IApplicationManager, NotFoundHandler } from 'minahasa';
 import type { VHostManagerOptions, VHostOptions } from './types.js';
-import { VirtualHost } from './virtual-host.js';
+import { normalizeHostname, VirtualHost } from './virtual-host.js';
 
 export class VHostManager implements IApplicationManager<VirtualHost> {
   private readonly vhosts: VirtualHost[] = [];
@@ -33,11 +34,15 @@ export class VHostManager implements IApplicationManager<VirtualHost> {
       if (!host.isDefault) continue;
       if (defaultHost)
         throw new Error(
-          `Duplicate default host. ${defaultHost.configuredHostname} is already registered as default host.`,
+          `Duplicate default host. ${defaultHost.configuredHostname ?? (defaultHost.name || defaultHost.id)} is already registered as default host.`,
         );
       defaultHost = host;
     }
     if (!defaultHost) throw new Error('No default virtual host detected.');
+
+    for (const host of this.vhosts) {
+      host.getSecureContext();
+    }
   }
 
   public add(vHost: VirtualHost) {
@@ -48,6 +53,7 @@ export class VHostManager implements IApplicationManager<VirtualHost> {
 
   public create(options: VHostOptions = {}): VirtualHost {
     const vhost = new VirtualHost(options, this.getFallbackNotFoundHandler);
+    vhost.setId(this.generateId());
     this.checkDuplicateId(vhost);
     this.register(vhost);
 
@@ -60,7 +66,7 @@ export class VHostManager implements IApplicationManager<VirtualHost> {
 
   public delete(vhostOrHost: VirtualHost | string): boolean {
     const removed = new Set<VirtualHost>();
-    const hostname = typeof vhostOrHost === 'string' ? vhostOrHost.toLowerCase() : undefined;
+    const hostname = typeof vhostOrHost === 'string' ? normalizeHostname(vhostOrHost) : undefined;
 
     for (let i = this.vhosts.length - 1; i >= 0; i--) {
       const current = this.vhosts[i];
@@ -68,7 +74,11 @@ export class VHostManager implements IApplicationManager<VirtualHost> {
 
       const matches =
         hostname !== undefined
-          ? current.hosts.includes(hostname) || current.id === vhostOrHost
+          ? (hostname.length > 0 &&
+              current.hosts.some(
+                (h) => typeof h === 'string' && normalizeHostname(h) === hostname,
+              )) ||
+            current.id === vhostOrHost
           : current === vhostOrHost;
       if (!matches) continue;
       this.vhosts.splice(i, 1);
@@ -101,7 +111,8 @@ export class VHostManager implements IApplicationManager<VirtualHost> {
 
   public resolve(hostname: string): VirtualHost | undefined {
     if (this.indexDirty) this.rebuildIndex();
-    const target = hostname.toLowerCase();
+    const target = normalizeHostname(hostname);
+    if (!target) return this.catchAllHost ?? this.defaultHost;
     const exact = this.exactHosts.get(target);
     if (exact) return exact;
 
@@ -118,16 +129,27 @@ export class VHostManager implements IApplicationManager<VirtualHost> {
     return this.catchAllHost ?? this.defaultHost;
   }
 
+  public resolveSecureContext(hostname: string): SecureContext | undefined {
+    const normalized = normalizeHostname(hostname);
+    if (normalized.length === 0) return undefined;
+
+    const host = this.resolve(normalized);
+    if (!host || !host.isSslEnabled(true)) return undefined;
+
+    return host.getSecureContext();
+  }
+
   private register(host: VirtualHost): void {
-    if (!this.hostSubscriptions.has(host)) {
-      for (const listener of this.membershipListeners) listener(host, true);
-    }
+    const isNew = !this.hostSubscriptions.has(host);
     const order = this.vhosts.length;
     this.vhosts.push(host);
-    if (!this.hostSubscriptions.has(host)) {
+    if (isNew) {
       this.hostSubscriptions.set(host, host.onHostsChanged(this.invalidateIndex));
     }
     if (!this.indexDirty) this.indexHost(host, order);
+    if (isNew) {
+      for (const listener of this.membershipListeners) listener(host, true);
+    }
   }
 
   private rebuildIndex(): void {
@@ -141,8 +163,10 @@ export class VHostManager implements IApplicationManager<VirtualHost> {
 
   private indexHost(host: VirtualHost, order: number): void {
     if (host.isDefault) this.defaultHost ??= host;
-    for (const pattern of host.hosts) {
-      if (typeof pattern !== 'string' || this.exactHosts.has(pattern)) continue;
+    for (const rawPattern of host.hosts) {
+      if (typeof rawPattern !== 'string') continue;
+      const pattern = normalizeHostname(rawPattern);
+      if (!pattern || this.exactHosts.has(pattern)) continue;
       this.exactHosts.set(pattern, host);
       if (pattern === '*') {
         this.catchAllHost = host;
