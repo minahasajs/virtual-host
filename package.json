@@ -57,11 +57,11 @@
   },
   "homepage": "https://minahasajs.bintvn.com/guide/virtual-host-management",
   "peerDependencies": {
-    "minahasa": "0.0.15"
+    "minahasa": "0.0.16"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "minahasa": "0.0.15",
+    "minahasa": "0.0.16",
     "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   },
