@@ -5,7 +5,7 @@ export default defineConfig({
   port: 80,
   host: '0.0.0.0',
   cluster: {
-    workers: 2
+    workers: 2,
   },
   ssl: {
     enabled: true,
