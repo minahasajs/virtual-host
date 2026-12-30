@@ -15,7 +15,7 @@
   "dependencies": {
     "@minahasa.js/cli": "^0.0.3",
     "@minahasa.js/virtual-host": "file:../..",
-    "minahasa": "0.0.16"
+    "minahasa": "0.0.17"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
